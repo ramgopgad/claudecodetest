@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic Tac Toe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1.2rem;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #e94560;
+    }
+
+    /* Pill toggle shared style */
+    .toggle-group {
+      display: flex;
+      background: #16213e;
+      border: 2px solid #0f3460;
+      border-radius: 30px;
+      margin-bottom: 1.1rem;
+      overflow: hidden;
+    }
+
+    .toggle-group button {
+      padding: 0.5rem 1.4rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      border: none;
+      background: transparent;
+      color: #888;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .toggle-group button.active {
+      background: #e94560;
+      color: #fff;
+      border-radius: 28px;
+    }
+
+    /* Difficulty + hint row */
+    #options-row {
+      display: none;
+      align-items: center;
+      gap: 1.4rem;
+      margin-bottom: 1.2rem;
+    }
+
+    #options-row label {
+      font-size: 0.8rem;
+      color: #888;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    #options-row select {
+      background: #16213e;
+      border: 2px solid #0f3460;
+      color: #eee;
+      border-radius: 8px;
+      padding: 0.3rem 0.7rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    #hint-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      color: #888;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Custom checkbox */
+    #hint-check {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #0f3460;
+      border-radius: 4px;
+      background: #16213e;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    #hint-check:checked {
+      background: #e94560;
+      border-color: #e94560;
+    }
+
+    #hint-check:checked::after {
+      content: '✓';
+      position: absolute;
+      color: #fff;
+      font-size: 12px;
+      top: -1px;
+      left: 2px;
+    }
+
+    #status {
+      font-size: 1.2rem;
+      margin-bottom: 1.5rem;
+      height: 1.8rem;
+      color: #a8dadc;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 120px);
+      grid-template-rows: repeat(3, 120px);
+      gap: 10px;
+    }
+
+    .cell {
+      background: #16213e;
+      border: 2px solid #0f3460;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+      position: relative;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #0f3460;
+      transform: scale(1.04);
+    }
+
+    .cell.taken { cursor: default; }
+    .cell.x { color: #e94560; }
+    .cell.o { color: #a8dadc; }
+
+    .cell.win {
+      background: #0f3460;
+      border-color: #e94560;
+      animation: pulse 0.6s ease-in-out infinite alternate;
+    }
+
+    /* Hint highlight */
+    .cell.hint {
+      border-color: #f5a623;
+      box-shadow: inset 0 0 0 2px #f5a62344;
+    }
+
+    .cell.hint::after {
+      content: '?';
+      position: absolute;
+      font-size: 2rem;
+      color: #f5a62388;
+      font-weight: 900;
+    }
+
+    @keyframes pulse {
+      from { border-color: #e94560; }
+      to   { border-color: #a8dadc; }
+    }
+
+    #reset {
+      margin-top: 2rem;
+      padding: 0.75rem 2.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    #reset:hover { background: #c73652; transform: scale(1.05); }
+
+    #scores {
+      display: flex;
+      gap: 3rem;
+      margin-bottom: 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .score-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .score-label   { color: #888; font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; }
+    .score-x .score-value    { color: #e94560; font-size: 1.8rem; }
+    .score-o .score-value    { color: #a8dadc; font-size: 1.8rem; }
+    .score-draw .score-value { color: #aaa;    font-size: 1.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Tic Tac Toe</h1>
+
+  <div class="toggle-group" id="mode-toggle">
+    <button id="btn-pvp" class="active">vs Player</button>
+    <button id="btn-cpu">vs Computer</button>
+  </div>
+
+  <div id="options-row">
+    <label for="difficulty">Difficulty</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="medium">Medium</option>
+      <option value="hard" selected>Hard</option>
+    </select>
+
+    <label id="hint-toggle" for="hint-check">
+      <input type="checkbox" id="hint-check"> Hints
+    </label>
+  </div>
+
+  <div id="scores">
+    <div class="score-box score-x">
+      <span class="score-label" id="label-x">X Wins</span>
+      <span class="score-value" id="score-x">0</span>
+    </div>
+    <div class="score-box score-draw">
+      <span class="score-label">Draws</span>
+      <span class="score-value" id="score-draw">0</span>
+    </div>
+    <div class="score-box score-o">
+      <span class="score-label" id="label-o">O Wins</span>
+      <span class="score-value" id="score-o">0</span>
+    </div>
+  </div>
+
+  <div id="status">X's turn</div>
+
+  <div id="board">
+    <div class="cell" data-i="0"></div>
+    <div class="cell" data-i="1"></div>
+    <div class="cell" data-i="2"></div>
+    <div class="cell" data-i="3"></div>
+    <div class="cell" data-i="4"></div>
+    <div class="cell" data-i="5"></div>
+    <div class="cell" data-i="6"></div>
+    <div class="cell" data-i="7"></div>
+    <div class="cell" data-i="8"></div>
+  </div>
+
+  <button id="reset">New Game</button>
+
+  <script>
+    const WINS = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    // Tiebreak preference: corners create forks humans miss most often
+    const MOVE_PRIORITY = [4, 0, 2, 6, 8, 1, 3, 5, 7];
+
+    let board, current, over;
+    let vsComputer = false;
+    let scores = { X: 0, O: 0, draw: 0 };
+
+    const cells      = document.querySelectorAll('.cell');
+    const status     = document.getElementById('status');
+    const scoreX     = document.getElementById('score-x');
+    const scoreO     = document.getElementById('score-o');
+    const scoreDr    = document.getElementById('score-draw');
+    const labelX     = document.getElementById('label-x');
+    const labelO     = document.getElementById('label-o');
+    const optionsRow = document.getElementById('options-row');
+    const diffSelect = document.getElementById('difficulty');
+    const hintCheck  = document.getElementById('hint-check');
+
+    // --- Mode toggle ---
+    document.getElementById('btn-pvp').addEventListener('click', () => setMode(false));
+    document.getElementById('btn-cpu').addEventListener('click', () => setMode(true));
+
+    function setMode(cpu) {
+      vsComputer = cpu;
+      document.getElementById('btn-pvp').classList.toggle('active', !cpu);
+      document.getElementById('btn-cpu').classList.toggle('active',  cpu);
+      optionsRow.style.display = cpu ? 'flex' : 'none';
+      labelX.textContent = cpu ? 'You (X)' : 'X Wins';
+      labelO.textContent = cpu ? 'CPU (O)' : 'O Wins';
+      scores = { X: 0, O: 0, draw: 0 };
+      scoreX.textContent = scoreO.textContent = scoreDr.textContent = 0;
+      init();
+    }
+
+    // --- Game state ---
+    function init() {
+      board   = Array(9).fill(null);
+      current = 'X';
+      over    = false;
+      cells.forEach(c => { c.textContent = ''; c.className = 'cell'; });
+      status.textContent = vsComputer ? 'Your turn (X)' : "X's turn";
+      updateHint();
+    }
+
+    function checkWinner(b) {
+      for (const [a, bb, c] of WINS) {
+        if (b[a] && b[a] === b[bb] && b[a] === b[c]) return { winner: b[a], line: [a, bb, c] };
+      }
+      if (b.every(Boolean)) return { winner: null, line: [] };
+      return null;
+    }
+
+    function applyResult(result) {
+      over = true;
+      clearHint();
+      if (result.winner) {
+        result.line.forEach(idx => cells[idx].classList.add('win'));
+        scores[result.winner]++;
+        status.textContent = vsComputer
+          ? (result.winner === 'X' ? 'You win!' : 'Computer wins!')
+          : `${result.winner} wins!`;
+      } else {
+        scores.draw++;
+        status.textContent = "It's a draw!";
+      }
+      scoreX.textContent  = scores.X;
+      scoreO.textContent  = scores.O;
+      scoreDr.textContent = scores.draw;
+    }
+
+    function placeMove(i, player) {
+      board[i] = player;
+      cells[i].textContent = player;
+      cells[i].classList.add('taken', player.toLowerCase());
+    }
+
+    // --- Hint ---
+    function clearHint() {
+      cells.forEach(c => c.classList.remove('hint'));
+    }
+
+    function updateHint() {
+      clearHint();
+      if (!vsComputer || !hintCheck.checked || over || current !== 'X') return;
+      const move = bestMove(board, 'X');
+      if (move !== -1) cells[move].classList.add('hint');
+    }
+
+    hintCheck.addEventListener('change', updateHint);
+
+    // --- Cell click ---
+    cells.forEach(cell => {
+      cell.addEventListener('click', () => {
+        const i = +cell.dataset.i;
+        if (over || board[i]) return;
+        if (vsComputer && current !== 'X') return;
+
+        clearHint();
+        placeMove(i, current);
+        const result = checkWinner(board);
+        if (result) { applyResult(result); return; }
+
+        current = current === 'X' ? 'O' : 'X';
+
+        if (vsComputer) {
+          status.textContent = 'Computer thinking…';
+          // Instant: use setTimeout(0) so the human's move renders first
+          setTimeout(doCpuMove, 0);
+        } else {
+          status.textContent = `${current}'s turn`;
+          updateHint();
+        }
+      });
+    });
+
+    function doCpuMove() {
+      const move = pickMove(board, diffSelect.value);
+      placeMove(move, 'O');
+      const result = checkWinner(board);
+      if (result) { applyResult(result); return; }
+      current = 'X';
+      status.textContent = 'Your turn (X)';
+      updateHint();
+    }
+
+    // --- AI ---
+    function pickMove(b, difficulty) {
+      const empty = b.map((v, i) => v === null ? i : -1).filter(i => i !== -1);
+
+      if (difficulty === 'easy') {
+        return Math.random() < 0.8
+          ? empty[Math.floor(Math.random() * empty.length)]
+          : bestMove(b, 'O');
+      }
+      if (difficulty === 'medium') {
+        const win   = findImmediate(b, 'O');
+        const block = findImmediate(b, 'X');
+        if (win   !== -1) return win;
+        if (block !== -1) return block;
+        return empty[Math.floor(Math.random() * empty.length)];
+      }
+      return bestMove(b, 'O');
+    }
+
+    function findImmediate(b, player) {
+      for (const [a, bb, c] of WINS) {
+        const line = [b[a], b[bb], b[c]];
+        if (line.filter(v => v === player).length === 2 && line.includes(null)) {
+          return [a, bb, c][line.indexOf(null)];
+        }
+      }
+      return -1;
+    }
+
+    // bestMove for either player using minimax + priority tiebreak
+    function bestMove(b, player) {
+      const isMax = player === 'O';
+      let best = isMax ? -Infinity : Infinity;
+      let move = -1;
+
+      for (const i of MOVE_PRIORITY) {
+        if (b[i] !== null) continue;
+        b[i] = player;
+        const score = minimax(b, !isMax, -Infinity, Infinity);
+        b[i] = null;
+        if (isMax ? score > best : score < best) {
+          best = score;
+          move = i;
+        }
+      }
+      return move;
+    }
+
+    function minimax(b, isMax, alpha, beta) {
+      const result = checkWinner(b);
+      if (result) {
+        if (result.winner === 'O') return 10;
+        if (result.winner === 'X') return -10;
+        return 0;
+      }
+      if (isMax) {
+        let best = -Infinity;
+        for (const i of MOVE_PRIORITY) {
+          if (b[i] !== null) continue;
+          b[i] = 'O';
+          best = Math.max(best, minimax(b, false, alpha, beta));
+          b[i] = null;
+          alpha = Math.max(alpha, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const i of MOVE_PRIORITY) {
+          if (b[i] !== null) continue;
+          b[i] = 'X';
+          best = Math.min(best, minimax(b, true, alpha, beta));
+          b[i] = null;
+          beta = Math.min(beta, best);
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    document.getElementById('reset').addEventListener('click', init);
+    diffSelect.addEventListener('change', init);
+
+    init();
+  </script>
+</body>
+</html>
